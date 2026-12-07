@@ -1,0 +1,24 @@
+/* VOICE: a pilgrim's field guide, friendly and exact
+   IDEA: the game's own map screen, rebuilt from its files, with its own icons
+   PICTURE: the real area map, large, markers in their true rooms
+   COLOUR and TYPE: one night palette (afterlife): ink violet, ticket yellow, coral for missing; Fredoka + Noto Sans SC
+   LAYOUT: header, area tabs, map with side list; stacks under 860px */
+:root{color-scheme:dark;--bg:#17142b;--panel:#211d3d;--panel2:#2b2650;--line:#3a3463;--ink:#f3efff;--mute:#a9a2cf;--gold:#ffd25a;--coral:#ff6b6b;--ok:#7ee0a0}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,"Noto Sans SC",sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+a{color:var(--gold)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;padding:18px max(4vw,16px) 6px}
+.top h1{font-size:clamp(26px,3.6vw,40px)}.top h1 b{color:var(--gold);font-weight:600}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.nav a{display:inline-flex;align-items:center;min-height:44px;padding:6px 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--ink);font-size:15px}
+.nav a[aria-current=page]{background:var(--gold);color:#1d1838;border-color:var(--gold);font-weight:700}
+.lede{color:var(--mute);font-size:14px;margin:0;padding:0 max(4vw,16px);max-width:80ch}
+.btn{min-height:44px;padding:6px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer}
+.btn.primary{background:var(--gold);color:#1d1838;border-color:var(--gold);font-weight:700}
+.foot{padding:20px max(4vw,16px) 40px;color:var(--mute);font-size:13px;max-width:90ch}
+.foot p{margin:0 0 6px}

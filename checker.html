@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waltz and Jam 存档查漏</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.wrap{padding:10px max(4vw,16px) 10px;display:grid;gap:16px;max-width:1240px}
+.drop{border:2px dashed var(--line);border-radius:18px;background:var(--panel);padding:22px;display:grid;gap:12px;justify-items:start}
+.drop.over{border-color:var(--gold);background:#2a2450}
+.drop h2{font-size:22px}
+.drop p{margin:0;color:#ddd8f5;font-size:15px}
+.drop code{background:#100e1f;border-radius:6px;padding:2px 6px;font-size:13px;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row label.btn{display:inline-flex;align-items:center}
+.row input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:4px 10px}
+.msg{font-size:14px;color:var(--mute)}.msg.err{color:#ffb3b3}
+.privacy{font-size:13px;color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.card span{display:block;font-size:12px;color:var(--mute)}.card b{font:600 22px Fredoka,sans-serif;white-space:nowrap}.card b.gap{color:var(--coral)}.card b.full{color:var(--ok)}
+.card i{display:block;height:4px;border-radius:2px;background:#3a3463;margin-top:6px;overflow:hidden}.card i::after{content:"";display:block;height:100%;width:var(--p);background:var(--gold)}
+.res[hidden]{display:none}.res{display:grid;gap:16px}
+.res h2{font-size:24px}
+.area{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.area h3{font-size:18px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.area ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.area li{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:14px}
+.area li img{width:28px;height:28px;object-fit:contain}.area small{display:block;color:var(--mute);font-size:12px}
+.area li a{white-space:nowrap;font-size:13px}
+.extra{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:14px}
+.extra h3{font-size:18px;margin-bottom:6px}.extra p{margin:0 0 4px;color:#ddd8f5}
+.done-all{color:var(--ok)}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Waltz and Jam <b>存档查漏</b></h1>
+  <nav class="nav"><a href="index.html">地图</a><a href="checker.html" aria-current="page">存档查漏</a></nav>
+</header>
+<div class="wrap">
+  <section class="drop" id="drop">
+    <h2>选择你的存档文件夹</h2>
+    <p>存档在：<code>%USERPROFILE%\AppData\LocalLow\Flyway Games\WaltzAndJam\Save\Release\一串数字\</code></p>
+    <p>选这个文件夹，或者里面你要查的存档位文件夹（比如 <code>1</code>）。也可以把文件夹直接拖到这里。</p>
+    <div class="row">
+      <label class="btn primary" for="pick">选择文件夹</label><input type="file" id="pick" webkitdirectory multiple>
+      <label class="btn" for="pickf">或者选择 .dat 文件</label><input type="file" id="pickf" multiple accept=".dat">
+      <select id="slot" hidden aria-label="存档位"></select>
+    </div>
+    <p class="msg" id="msg"></p>
+    <p class="privacy">所有分析都在你的浏览器里完成，存档不会上传到任何地方。</p>
+  </section>
+  <section class="res" id="res" hidden>
+    <div class="row" style="justify-content:space-between"><h2 id="rtitle">分析结果</h2><a class="btn primary" href="index.html" style="text-decoration:none;display:inline-flex;align-items:center">在地图上查看我的进度</a></div>
+    <div class="cards" id="cards"></div>
+    <div id="extra"></div>
+    <div id="areas"></div>
+  </section>
+</div>
+<footer class="foot">
+  <p>判断规则：宝箱和道具看存档里的“已获取”标记；街机、隐藏元素、战斗试炼看成就清单里的编号；原型游戏看已通关列表；舌尖纸条、唱片、魔力石、传送点、阿沃看各自的收集记录。主线道具会被消耗，不在检查范围内。</p>
+  <p>地图与名称版权归 Flyway Games / KRAFTON。本页为玩家自制攻略工具，与官方无关。</p>
+</footer>
+<script src="data/map.js"></script>
+<script>
+{
+const D=window.WJ;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATN={heart:'爱心碎片',syrup:'糖浆碎片',stone:'魔力石',disc:'唱片',note:'舌尖纸条',doll:'能力玩偶',coin:'灵币',arcade:'街机',proto:'原型游戏',lens:'隐藏元素',battle:'战斗试炼',warp:'传送点'};
+const ICON={heart:'heart',syrup:'syrup',stone:'stone',disc:'disc',note:'note',doll:'item',coin:'coin',arcade:'arcade',proto:'proto',lens:'lens',battle:'battle',warp:'warp'};
+const art=i=>i.c==='stone'&&i.img?`img/stones/${i.img}.png`:i.c==='disc'?'img/icons/disc.png':i.c==='note'?'img/icons/note_art.png':i.c==='heart'?'img/icons/heart_art.png':i.c==='syrup'?'img/icons/syrup_art.png':`img/icons/${ICON[i.c]||'item'}.png`;
+const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')};
+let groups={};
+function addFiles(list){
+  groups={};
+  for(const f of list){
+    const p=(f.webkitRelativePath||f._path||f.name).replace(/\\/g,'/');
+    if(!/\.dat$/i.test(p))continue;
+    const dir=p.includes('/')?p.slice(0,p.lastIndexOf('/')):'(所选文件)';
+    (groups[dir]??={files:{},mtime:0});groups[dir].files[f.name]=f;
+    if(f.name==='GAME_MANAGER_SAVE_DATA.dat')groups[dir].mtime=f.lastModified;
+  }
+  const ok=Object.entries(groups).filter(([d,g])=>g.files['GAME_MANAGER_SAVE_DATA.dat']);
+  if(!ok.length){msg('没找到 GAME_MANAGER_SAVE_DATA.dat。请确认选的是存档文件夹（里面有 MainLevel_xxx.dat 这些文件）。',true);return}
+  ok.sort((a,b)=>b[1].mtime-a[1].mtime);
+  const sel=$('slot');
+  if(ok.length>1){
+    sel.hidden=false;
+    sel.innerHTML=ok.map(([d,g])=>`<option value="${esc(d)}">${esc(d.split('/').pop())} · ${new Date(g.mtime).toLocaleString()}</option>`).join('');
+    sel.onchange=()=>run(sel.value);
+    msg(`找到 ${ok.length} 个存档。默认分析最近修改的那个，可以在旁边切换。（带下划线和数字的是游戏自动备份）`);
+  }else{sel.hidden=true;msg('')}
+  run(ok[0][0]);
+}
+async function readDat(f){
+  const buf=new Uint8Array(await f.arrayBuffer());
+  let txt;
+  if(buf[0]===0x1f&&buf[1]===0x8b){
+    if(!('DecompressionStream' in window))throw new Error('浏览器太旧，不支持解压。请用新版 Chrome / Edge / Firefox / Safari。');
+    const s=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
+    txt=await new Response(s).text();
+  }else txt=new TextDecoder().decode(buf);
+  return JSON.parse(txt.replace(/^﻿/,''));
+}
+async function run(dir){
+  const g=groups[dir];msg('正在分析……');
+  try{
+    const gm=await readDat(g.files['GAME_MANAGER_SAVE_DATA.dat']);
+    const pl=g.files['PLAYER_SAVE_DATA.dat']?await readDat(g.files['PLAYER_SAVE_DATA.dat']):{ItemList:[]};
+    const gmap=g.files['GMapManager.dat']?await readDat(g.files['GMapManager.dat']):{MapIconRuntimeDataList:[]};
+    const lv={};
+    for(const[n,f]of Object.entries(g.files)){
+      if(!/^MainLevel_.*\.dat$/.test(n))continue;
+      const d=await readDat(f),m=n.slice(0,-4),map=lv[m]={};
+      for(const o of d.objectSaveInfoList||[])for(const c of o.componentSaveInfoList||[]){if(c.componentType==='TreasureChest'||c.componentType==='FieldPickableItem'){try{map[o.path+'|'+c.componentType]=JSON.parse(c.saveDataStr)}catch(e){}}}
+    }
+    report(dir,gm,pl,gmap,lv);
+  }catch(e){console.error(e);msg('读取失败：'+e.message,true)}
+}
+function report(dir,gm,pl,gmap,lv){
+  const ach=gm.AchievementSlotSaveData||{};
+  const done=new Set([...(ach.ChallengeCheckList||[]),...(ach.ArcadeCheckList||[]),...(ach.LensCheckList||[])]);
+  const notes=new Set(gm.AcquiredCollectionItemList||[]),discs=new Set(gm.MusicSheetItemIDList||[]);
+  const bd={};for(const b of gm.ActiveBackdoorList||[])bd[b.id]=b.isCleared;
+  const icons=new Set();for(const b of gmap.MapIconRuntimeDataList||[])for(const e of b.mapIconRuntimeDataList||[])icons.add(String(e.MapIconID).replace(/_\d+$/,''));
+  const status={};
+  for(const a of D.areas)for(const i of a.items){
+    const c=i.chk;if(!c)continue;let s;
+    if(c.s){const v=(lv[c.s[0]]||{})[c.s[1]+'|'+c.s[2]];s=!!(v&&v.isAcquired);if(c.disc!=null)s=s||discs.has(c.disc)}
+    else if(c.note)s=notes.has(c.note);
+    else if(c.a)s=done.has(c.a);
+    else if(c.bd)s=!!bd[c.bd];
+    else if(c.m)s=icons.has(c.m);
+    status[i.id]=s;
+  }
+  const owned=new Set((pl.ItemList||[]).filter(x=>x.itemType===301).map(x=>x.itemId));
+  const quests=new Set((gm.QuestProgressList||[]).map(q=>q.QuestKey));
+  const avo=['Gluttony','Envy','Greed','Sloth','Lust','Wrath'].map(k=>[k,quests.has(`MiniQuest_${k}_Abo#END`)]);
+  const warps=new Set(gm.ActivatedWarpPointDataIDList||[]);
+  const uniq=(cat,keyf)=>{const m=new Map();for(const a of D.areas)for(const i of a.items)if(i.c===cat){const k=keyf(i);m.set(k,(m.get(k)||false)||status[i.id]===true)}return[[...m.values()].filter(Boolean).length,m.size]};
+  const nStones=Object.keys(D.stones).length,nDiscs=Object.keys(D.discs).length;
+  const cards=[
+    ['系统完成 · 原型游戏',...uniq('proto',i=>i.bid)],
+    ['我喜欢石头 · 魔力石',[...owned].filter(x=>x in D.stones).length,nStones],
+    ['战斗狂人 · 战斗试炼',...uniq('battle',i=>i.chk.a)],
+    ['首席研究员 · 隐藏元素',...uniq('lens',i=>i.chk.a)],
+    ['特殊情报员 · 舌尖纸条',gm.SubmittedCollectedItemCount??notes.size,50],
+    ['猎头者 · 阿沃的脑袋',avo.filter(x=>x[1]).length,6],
+    ['神出鬼没 · 传送点',[...warps].filter(x=>x in D.warps).length,Object.keys(D.warps).length],
+    ['游戏收藏家 · 街机',...uniq('arcade',i=>i.chk.a)],
+    ['摇滚明星 · 唱片',...uniq('disc',i=>i.chk.disc)],
+    ['爱心碎片（关卡里）',...uniq('heart',i=>i.id)],
+    ['糖浆碎片（关卡里）',...uniq('syrup',i=>i.id)],
+  ];
+  $('cards').innerHTML=cards.map(([n,d,t])=>`<div class="card"><span>${esc(n)}</span><b class="${d>=t?'full':'gap'}">${d} / ${t}</b><i style="--p:${Math.round(d/Math.max(t,1)*100)}%"></i></div>`).join('');
+  // extras: stones not placed in levels, discs, warps, avo
+  const placedStone=new Set();for(const a of D.areas)for(const i of a.items)if(i.c==='stone')placedStone.add(i.img);
+  const shopOf={};for(const[k,rows]of Object.entries(D.shops))for(const r of rows)if(r.c==='stone')shopOf[r.img]=(k==='bluenight'?'蓝夜商会':'波乌商店')+`，${r.price} 灵币`;
+  const miss=Object.keys(D.stones).map(Number).filter(x=>!owned.has(x));
+  let ex='';
+  if(miss.length){ex+=`<div class="extra"><h3>还缺的魔力石（${miss.length}）</h3>${miss.map(x=>`<p>${esc(D.stones[x])}：${placedStone.has(x)?'在关卡宝箱或地上，见下方区域清单':shopOf[x]?'在'+esc(shopOf[x]):'来自支线、Boss 或其他来源'}</p>`).join('')}</div>`}
+  const mw=Object.entries(D.warps).filter(([k])=>!warps.has(+k));
+  if(mw.length)ex+=`<div class="extra"><h3>还没激活的传送点（${mw.length}）</h3><p>${mw.map(([k,v])=>esc(v)).join('、')}</p></div>`;
+  const ma=avo.filter(x=>!x[1]);
+  const AV={Gluttony:'福戈森林',Envy:'影之城',Greed:'沙海',Sloth:'不醒乐园',Lust:'恶魔之口',Wrath:'詹姆斯山'};
+  if(ma.length)ex+=`<div class="extra"><h3>还没帮阿沃找回脑袋（${ma.length}）</h3><p>${ma.map(x=>AV[x[0]]).join('、')}</p></div>`;
+  $('extra').innerHTML=ex;
+  // per area missing list
+  let h='';let total=0;
+  for(const a of D.areas){
+    const m=a.items.filter(i=>status[i.id]===false);if(!m.length)continue;total+=m.length;
+    h+=`<section class="area"><h3><span>${esc(a.name)}</span><span style="color:var(--coral)">${m.length}</span></h3><ul>${m.map(i=>`<li><img src="${art(i)}" alt=""><span>${esc(i.n)}<small>${esc(CATN[i.c]||'')}${i.k==='chest'?' · 宝箱':''} · ${esc(i.an?i.an+' ':'')}${esc(i.r)}${i.fl?' · '+esc(i.fl):''}</small></span>${a.map||('u' in i)?`<a href="index.html#${a.id}/${i.id}">在地图上看</a>`:''}</li>`).join('')}</ul></section>`;
+  }
+  $('areas').innerHTML=h||'<p class="done-all">地图上的收集项全部完成了！</p>';
+  const label=dir.split('/').slice(-1)[0];
+  $('rtitle').textContent=`分析结果 · 存档 ${label} · 地图上还差 ${total} 处`;
+  $('res').hidden=false;msg('分析完成。');
+  try{localStorage.setItem('wj-progress-v1',JSON.stringify({label:`存档 ${label}`,at:Date.now(),status}))}catch(e){}
+  $('res').scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('pick').addEventListener('change',e=>addFiles([...e.target.files]));
+$('pickf').addEventListener('change',e=>addFiles([...e.target.files]));
+const drop=$('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',async e=>{
+  e.preventDefault();drop.classList.remove('over');
+  const out=[];
+  const walk=(entry,path)=>new Promise(res=>{
+    if(entry.isFile){entry.file(f=>{f._path=path+entry.name;out.push(f);res()},()=>res())}
+    else if(entry.isDirectory){const r=entry.createReader();const all=[];const next=()=>r.readEntries(async es=>{if(!es.length){for(const x of all)await walk(x,path+entry.name+'/');res()}else{all.push(...es);next()}},()=>res());next()}
+    else res()});
+  const items=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(items.length){for(const it of items)await walk(it,'');addFiles(out)}else addFiles([...e.dataTransfer.files]);
+});
+}
+</script>
+</body>
+</html>

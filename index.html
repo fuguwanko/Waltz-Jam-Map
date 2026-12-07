@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waltz and Jam 互动地图</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:12px max(4vw,16px) 8px;scrollbar-width:thin}
+.tab{flex:none;min-height:44px;padding:6px 14px;border-radius:22px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:14px;display:flex;gap:6px;align-items:center}
+.tab[aria-selected=true]{background:var(--gold);color:#1d1838;border-color:var(--gold);font-weight:700}
+.tab i{font-style:normal;background:var(--coral);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;font-weight:700}
+.tab em{font-style:normal;font-size:12px;opacity:.7}
+.prog{margin:4px max(4vw,16px) 0;padding:8px 12px;border-radius:12px;background:#2a2450;border:1px solid var(--line);font-size:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.prog[hidden]{display:none}.prog b{color:var(--gold)}.prog button{min-height:36px;padding:2px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:8px max(4vw,16px) 16px}
+.mapbox{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-bottom:1px solid var(--line);align-items:center}
+.ctl button{min-height:40px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:14px}
+.ctl button:disabled{opacity:.35;cursor:default}
+.ctl button[aria-pressed=true]{background:#40397a;border-color:var(--gold)}
+.ctl .sp{flex:1}
+.fig{position:relative;height:clamp(420px,70vh,800px);touch-action:none;cursor:grab;background:#100e1f;overflow:hidden}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.drag{cursor:grabbing}
+.nomap{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);padding:24px}
+.room{fill:none;stroke:#cfc8ff;stroke-opacity:.35}.rl{fill:#e9e4ff;font-size:11px;paint-order:stroke;stroke:#100e1f;stroke-width:3px;pointer-events:none}
+.mk{cursor:pointer}.mk .bg{fill:#1a1630;stroke-width:2.5}
+.mk.done{opacity:.38}.mk.miss .halo{fill:none;stroke:var(--coral);stroke-width:3;animation:pulse 1.8s ease-in-out infinite}
+.mk.hl .bg{stroke:var(--gold)!important;stroke-width:4}
+@keyframes pulse{50%{stroke-opacity:.25}}
+.cl{cursor:pointer}.cl circle{fill:#ffd25a;stroke:#1d1838;stroke-width:2}.cl text{fill:#1d1838;font:700 13px Fredoka,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid var(--line)}
+.chip{display:flex;align-items:center;gap:6px;min-height:36px;padding:3px 10px 3px 4px;border-radius:18px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px}
+.chip[aria-pressed=false]{opacity:.4}.chip img{width:24px;height:24px;object-fit:contain;background:#1a1630;border-radius:50%;padding:3px}
+.pop{position:absolute;z-index:3;width:min(320px,calc(100% - 20px));background:#0f0d20f2;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;box-shadow:0 10px 30px #0008}
+.pop[hidden]{display:none}
+.pop .x{position:absolute;top:4px;right:4px;width:36px;height:36px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+.pop h3{font-size:18px;margin:0 30px 4px 0;display:flex;gap:8px;align-items:center}.pop h3 img{width:40px;height:40px;object-fit:contain}
+.pop .meta{color:var(--mute);font-size:13px}.pop .nt{color:#ffcf8a;font-size:13px;margin-top:6px}
+.pop .st{display:inline-block;margin-top:6px;font-size:12px;padding:1px 8px;border-radius:9px}.st.ok{background:#1f4a35;color:var(--ok)}.st.no{background:#5a2330;color:#ffb3b3}
+.pop table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}.pop td{padding:4px 2px;border-top:1px solid var(--line)}.pop td:last-child{text-align:right;white-space:nowrap}
+.pop .mb{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.pop .mb button{min-height:36px;padding:2px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px}
+.pop td img{width:22px;height:22px;object-fit:contain;vertical-align:middle;margin-right:4px}
+.pop ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;max-height:260px;overflow:auto}
+.pop li button{width:100%;display:flex;gap:8px;align-items:center;text-align:left;min-height:40px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:13px}
+.pop li img{width:24px;height:24px;object-fit:contain}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;align-self:start;max-height:calc(70vh + 120px);overflow:auto}
+aside h2{font-size:22px;margin-bottom:6px}
+.sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-bottom:10px}
+.sum div{background:var(--panel2);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mute);display:flex;gap:6px;align-items:center}
+.sum b{color:var(--ink);font:600 15px Fredoka,sans-serif}.sum img{width:20px;height:20px;object-fit:contain}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.list button{width:100%;display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;text-align:left;min-height:44px;padding:5px 8px;border-radius:10px;border:1px solid transparent;background:var(--panel2);cursor:pointer;font-size:14px}
+.list button.on{border-color:var(--gold)}.list img{width:26px;height:26px;object-fit:contain}
+.list small{display:block;color:var(--mute);font-size:12px}.list .s{font-size:12px}.list .s.ok{color:var(--ok)}.list .s.no{color:var(--coral)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.fig{height:64vh}aside{max-height:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Waltz and Jam <b>互动地图</b></h1>
+  <nav class="nav"><a href="index.html" aria-current="page">地图</a><a href="checker.html">存档查漏</a></nav>
+</header>
+<p class="lede">全部收集品按游戏文件里的真实位置标注：爱心碎片、糖浆碎片、魔力石、唱片、舌尖纸条、街机、原型游戏、隐藏元素、战斗试炼、传送点，以及波乌商店和蓝夜商会的商品与价格。</p>
+<div class="prog" id="prog" hidden></div>
+<nav class="tabs" id="tabs" role="tablist" aria-label="区域"></nav>
+<main>
+  <section class="mapbox">
+    <div class="ctl">
+      <button id="bDone" aria-pressed="true">显示已完成</button>
+      <button id="bRooms" aria-pressed="false">房间框</button>
+      <span class="sp"></span>
+      <button id="zi" aria-label="放大">＋</button><button id="zo" aria-label="缩小">－</button><button id="fit">复位</button>
+    </div>
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="区域地图"></svg><div class="pop" id="pop" hidden></div></div>
+    <div class="legend" id="legend" aria-label="按类别筛选"></div>
+  </section>
+  <aside>
+    <h2 id="aname"></h2>
+    <div class="sum" id="sum"></div>
+    <ul class="list" id="list"></ul>
+  </aside>
+</main>
+<footer class="foot">
+  <p>位置、数量、名称和价格都取自游戏文件（官方简体中文）。地图坐标按游戏自己的规则换算：每个房间的边界框对应地图上的一块。</p>
+  <p>沉睡者的树之宫殿 A-3 的三层楼可以由玩家移动，楼层上的东西统一标在 A-3 房间上，以楼层为准。不醒乐园部分房间是侧视图，位置为推算。</p>
+  <p>地图底图、图标与道具名称版权归 Flyway Games / KRAFTON。本页为玩家自制攻略工具，与官方无关。</p>
+</footer>
+<script src="data/map.js"></script>
+<script>
+{
+const D=window.WJ;
+const CAT={heart:['爱心碎片','heart','#ff7aa8'],syrup:['糖浆碎片','syrup','#ffb347'],stone:['魔力石','stone','#b98cff'],disc:['唱片','disc','#e5d6a0'],note:['舌尖纸条','note','#9be7a0'],doll:['能力玩偶','item','#7ee0e0'],coin:['灵币','coin','#ffd25a'],arcade:['街机','arcade','#6fb8ff'],proto:['原型游戏','proto','#ff8fd0'],lens:['隐藏元素','lens','#6fe3ff'],battle:['战斗试炼','battle','#ff6b6b'],warp:['传送点','warp','#a0f0ff'],shop:['商店','pow','#ffd25a'],slot:['栏位开启器','item','#ccc'],gear:['装备','item','#ccc'],piece:['碎片','item','#ccc']};
+const ORDER=['heart','syrup','stone','disc','note','arcade','proto','lens','battle','warp','shop','doll','coin'];
+const ico=(c,i)=>i&&i.k==='pow'?'img/icons/pow.png':i&&i.k==='bluenight'?'img/icons/bluenight.png':`img/icons/${CAT[c]?CAT[c][1]:'item'}.png`;
+const art=i=>i.c==='stone'&&i.img?`img/stones/${i.img}.png`:i.c==='disc'?'img/icons/disc.png':i.c==='note'?'img/icons/note_art.png':i.c==='heart'?'img/icons/heart_art.png':i.c==='syrup'?'img/icons/syrup_art.png':i.k==='pow'?'img/icons/pow_art.png':ico(i.c,i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const svg=$('svg'),fig=$('fig'),pop=$('pop');
+let P=null;try{P=JSON.parse(localStorage.getItem('wj-progress-v1')||'null')}catch(e){}
+let M={};try{M=JSON.parse(localStorage.getItem('wj-manual-v1')||'{}')||{}}catch(e){}
+const saveM=()=>{try{localStorage.setItem('wj-manual-v1',JSON.stringify(M))}catch(e){}};
+const nM=()=>Object.keys(M).length;
+const st=i=>M[i.id]?true:P&&P.status&&(i.id in P.status)?P.status[i.id]:null;
+let A=null,view={k:1,tx:0,ty:0},kFit=1,showDone=true,showRooms=false,off=new Set(),sel=null;
+const isMiss=i=>st(i)===false;
+function banner(){
+  let h='';if(P){const n=D.areas.reduce((s,a)=>s+a.items.filter(isMiss).length,0);h+=`已载入存档进度（${esc(P.label||'')}）：还差 <b>${n}</b> 处。<button id="pClear">清除进度</button><a href="checker.html">重新分析</a>`}
+  if(nM())h+=`<span>手动标记 <b>${nM()}</b> 处</span><button id="mClear">清除全部手动标记</button>`;
+  $('prog').hidden=!h;$('prog').innerHTML=h;
+  if(P)$('pClear').onclick=()=>{try{localStorage.removeItem('wj-progress-v1')}catch(e){}location.reload()};
+  if(nM())$('mClear').onclick=()=>{if(!confirm(`确定清除全部 ${nM()} 处手动标记吗？此操作无法撤销，存档分析结果不受影响。`))return;M={};saveM();refresh()}}
+function tabs(){$('tabs').innerHTML=D.areas.map(a=>{const n=a.items.filter(isMiss).length;return `<button class="tab" role="tab" data-a="${a.id}" aria-selected="${A===a}">${esc(a.name)}${n?`<i>${n}</i>`:''}${a.map?'':'<em>清单</em>'}</button>`}).join('')}
+banner();tabs();
+$('legend').innerHTML=ORDER.map(c=>`<button class="chip" data-c="${c}" aria-pressed="true"><img src="${ico(c)}" alt="">${CAT[c][0]}</button>`).join('');
+$('legend').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const c=b.dataset.c;off.has(c)?off.delete(c):off.add(c);b.setAttribute('aria-pressed',!off.has(c));draw();list()});
+const visible=i=>!off.has(i.c)&&(showDone||st(i)!==true);
+function bounds(){if(A.cb){const c=A.cb,m=40;return{x0:c[0]-m,x1:c[1]+m,y0:-c[3]-m,y1:-c[2]+m}}const its=A.items.filter(i=>'u'in i);if(its.length){const xs=its.map(i=>i.u),ys=its.map(i=>-i.v);return{x0:Math.min(...xs)-120,x1:Math.max(...xs)+120,y0:Math.min(...ys)-120,y1:Math.max(...ys)+120}}const xs=[],ys=[];for(const b of A.bg){xs.push(b.x-b.w/2,b.x+b.w/2);ys.push(-b.y-b.h/2,-b.y+b.h/2)}return{x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)}}
+function fit(){if(!A.map)return;const W=fig.clientWidth,H=fig.clientHeight,b=bounds(),w=b.x1-b.x0,h=b.y1-b.y0;view.k=Math.min((W-30)/w,(H-30)/h);kFit=view.k;view.tx=W/2-(b.x0+w/2)*view.k;view.ty=H/2-(b.y0+h/2)*view.k;draw()}
+const kMin=()=>kFit*0.8,kMax=()=>kFit*5;
+function clampPan(){if(!A||!A.map)return;const b=bounds(),W=fig.clientWidth,H=fig.clientHeight,m=80;const x0=b.x0*view.k+view.tx,x1=b.x1*view.k+view.tx,y0=b.y0*view.k+view.ty,y1=b.y1*view.k+view.ty;if(x1<m)view.tx+=m-x1;if(x0>W-m)view.tx-=x0-(W-m);if(y1<m)view.ty+=m-y1;if(y0>H-m)view.ty-=y0-(H-m)}
+function zoomBtns(){$('zi').disabled=view.k>=kMax()*0.999;$('zo').disabled=view.k<=kMin()*1.001}
+const SP=(u,v)=>[u*view.k+view.tx,-v*view.k+view.ty];
+function clusters(){
+  const pts=A.items.filter(i=>'u'in i&&visible(i)).map(i=>{const[x,y]=SP(i.u,i.v);return{i,x,y}});
+  const out=[],R=26;
+  for(const p of pts){let g=out.find(g=>Math.hypot(g.x-p.x,g.y-p.y)<R);if(g){g.m.push(p);g.x=(g.x*(g.m.length-1)+p.x)/g.m.length;g.y=(g.y*(g.m.length-1)+p.y)/g.m.length}else out.push({x:p.x,y:p.y,m:[p]})}
+  return out}
+function marker(i,x,y){
+  const c=CAT[i.c]||CAT.piece,s=st(i),cls=['mk',s===true?'done':'',s===false?'miss':'',sel===i?'hl':''].join(' ');
+  let h=`<g class="${cls}" data-id="${i.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">`;
+  if(s===false)h+=`<circle class="halo" r="19"/>`;
+  h+=`<circle class="bg" r="14" stroke="${c[2]}"/><image href="${ico(i.c,i)}" x="-10" y="-10" width="20" height="20"/>`;
+  if(i.k==='chest')h+=`<circle cx="11" cy="11" r="7" fill="#1a1630" stroke="#e8a24a" stroke-width="1.5"/><image href="img/icons/chest.png" x="6" y="6" width="10" height="10"/>`;
+  if(i.fl)h+=`<circle cx="-11" cy="-11" r="7" fill="#ffd25a"/><text x="-11" y="-11" text-anchor="middle" dominant-baseline="central" font-size="9" font-weight="700" fill="#1d1838">${esc(i.fl[0])}</text>`;
+  return h+`<rect x="-16" y="-16" width="32" height="32" fill="transparent"/></g>`}
+function draw(){
+  if(!A||!A.map){svg.innerHTML='';return}
+  clampPan();zoomBtns();
+  let s='';
+  for(const b of A.bg){const[x,y]=SP(b.x-b.w/2,b.y+b.h/2);s+=`<image href="${esc(b.f)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(b.w*view.k).toFixed(1)}" height="${(b.h*view.k).toFixed(1)}" preserveAspectRatio="none"/>`}
+  if(showRooms)for(const r of A.rooms){const[x,y]=SP(r.x-r.w/2,r.y+r.h/2);s+=`<rect class="room" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(r.w*view.k).toFixed(1)}" height="${(r.h*view.k).toFixed(1)}"/><text class="rl" x="${(x+4).toFixed(1)}" y="${(y+13).toFixed(1)}">${esc(r.s.replace(A.id+'_',''))}</text>`}
+  CL=clusters();
+  CL.forEach((g,k)=>{if(g.m.length===1){s+=marker(g.m[0].i,g.x,g.y)}else{const miss=g.m.some(p=>st(p.i)===false);s+=`<g class="cl" data-k="${k}" transform="translate(${g.x.toFixed(1)} ${g.y.toFixed(1)})">${miss?'<circle r="21" fill="none" stroke="#ff6b6b" stroke-width="3"/>':''}<circle r="16"/><text>${g.m.length}</text></g>`}});
+  svg.innerHTML=s;
+  if(sel&&!pop.hidden)placePop();
+}
+let CL=[];
+function placePop(){if(!sel||!('u'in sel))return;const[x,y]=SP(sel.u,sel.v),W=fig.clientWidth,ph=pop.offsetHeight||200;pop.style.left=Math.max(10,Math.min(x+20,W-pop.offsetWidth-10))+'px';pop.style.top=Math.max(10,Math.min(y-20,fig.clientHeight-ph-10))+'px'}
+function stTag(i){const s=st(i);return s===null?'':s?`<span class="st ok">已完成${M[i.id]?'（手动标记）':''}</span>`:'<span class="st no">还没拿到</span>'}
+function showItem(i){
+  sel=i;let h=`<button class="x" aria-label="关闭">×</button><h3><img src="${art(i)}" alt="">${esc(i.n)}</h3><div class="meta">${esc(CAT[i.c]?CAT[i.c][0]:'')}${i.k==='chest'?' · 宝箱内':''} · ${esc(i.an?i.an+' · ':'')}${esc(i.r)}</div>`;
+  if(i.fl)h+=`<div class="nt">在 A-3 的「${esc(i.fl)}」上。这几层楼可以被移动，以楼层为准。</div>`;
+  if(i.ap)h+=`<div class="nt">这个房间在地图上画得跟实际不完全对应，标记放在房间内最近的位置，以房间为准。</div>`;
+  if(i.nt)h+=`<div class="nt">${esc(i.nt)}</div>`;
+  if(i.shop){const rows=D.shops[i.shop]||[];h+=`<table>${rows.map(r=>`<tr><td><img src="${r.c==='stone'&&r.img?`img/stones/${r.img}.png`:ico(r.c)}" alt="">${esc(r.n)}${r.qty>1?' ×'+r.qty:''}</td><td><img src="img/icons/coin.png" alt="灵币">${r.price}</td></tr>`).join('')}</table>`}
+  h+=stTag(i);
+  if(M[i.id])h+=`<div class="mb"><button data-m="0">取消标记</button></div>`;else if(st(i)!==true)h+=`<div class="mb"><button data-m="1">标记为已收集</button></div>`;
+  pop.innerHTML=h;pop.hidden=false;placePop();draw();list();
+  pop.querySelector('.x').onclick=()=>{pop.hidden=true;sel=null;draw();list()};
+  pop.querySelector('[data-m]')?.addEventListener('click',e=>{if(e.currentTarget.dataset.m==='1')M[i.id]=true;else delete M[i.id];saveM();banner();tabs();showItem(i)});
+  if(location.hash!==`#${A.id}/${i.id}`)history.replaceState(null,'',`#${A.id}/${i.id}`);
+}
+function showCluster(g){
+  const W=g.m.map(p=>p.i),spread=Math.max(...W.map(i=>i.u))-Math.min(...W.map(i=>i.u))+Math.max(...W.map(i=>i.v))-Math.min(...W.map(i=>i.v));
+  if(spread*view.k*4>40&&view.k*1.5<kMax()){zoom(2.2,g.x,g.y);return}
+  sel=W[0];pop.innerHTML=`<button class="x" aria-label="关闭">×</button><h3>这里有 ${W.length} 个</h3><div class="meta">${esc(W[0].an?W[0].an+' · ':'')}${esc(W[0].r)}</div><ul>${W.map(i=>`<li><button data-id="${i.id}"><img src="${art(i)}" alt="">${esc(i.n)}${i.fl?' · '+esc(i.fl):''}${st(i)===false?' <span class="st no">缺</span>':st(i)===true?' <span class="st ok">✓</span>':''}</button></li>`).join('')}</ul>`;
+  pop.hidden=false;placePop();
+  pop.querySelector('.x').onclick=()=>{pop.hidden=true;sel=null;draw()};
+  pop.querySelectorAll('li button').forEach(b=>b.onclick=()=>showItem(A.items.find(i=>i.id===b.dataset.id)));
+}
+function list(){
+  const its=A.items.filter(i=>!off.has(i.c));
+  $('aname').textContent=A.name;
+  const by={};for(const i of A.items){(by[i.c]??={t:0,d:0,k:false}).t++;if(st(i))by[i.c].d++;if(st(i)!==null)by[i.c].k=true}
+  $('sum').innerHTML=ORDER.filter(c=>by[c]).map(c=>`<div><img src="${ico(c)}" alt=""><span><b>${by[c].k?by[c].d+'/':''}${by[c].t}</b><br>${CAT[c][0]}</span></div>`).join('');
+  const sorted=[...its].sort((a,b)=>(st(a)===false?0:1)-(st(b)===false?0:1)||ORDER.indexOf(a.c)-ORDER.indexOf(b.c));
+  $('list').innerHTML=sorted.map(i=>{const s=st(i);return `<li><button data-id="${i.id}" class="${sel===i?'on':''}"><img src="${art(i)}" alt=""><span>${esc(i.n)}<small>${esc(CAT[i.c]?CAT[i.c][0]:'')}${i.k==='chest'?' · 宝箱':''} · ${esc(i.an?i.an+' ':'')}${esc(i.r)}${i.fl?' · '+esc(i.fl):''}${A.map&&!('u' in i)?' · 不在区域地图上':''}${i.ap?' · 位置近似':''}</small></span><span class="s ${s===true?'ok':s===false?'no':''}">${s===true?'✓':s===false?'缺':''}</span></button></li>`}).join('')||'<li style="color:var(--mute)">没有符合筛选的项目。</li>';
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;focusItem(A.items.find(i=>i.id===b.dataset.id))});
+function focusItem(i){if(!i)return;if(off.has(i.c)){off.delete(i.c);document.querySelector(`.chip[data-c="${i.c}"]`)?.setAttribute('aria-pressed','true')}if(A.map&&'u'in i){if(view.k<kFit*2.5)zoom(kFit*2.5/view.k);const[x,y]=SP(i.u,i.v);view.tx+=fig.clientWidth/2-x;view.ty+=fig.clientHeight/2-y}showItem(i)}
+svg.addEventListener('click',e=>{if(moved)return;const m=e.target.closest('.mk');if(m){showItem(A.items.find(i=>i.id===m.dataset.id));return}const c=e.target.closest('.cl');if(c)showCluster(CL[+c.dataset.k])});
+function refresh(){banner();tabs();if(sel&&!pop.hidden&&!pop.querySelector('ul')&&A.items.includes(sel))showItem(sel);else{draw();list()}}
+function select(id,itemId){
+  A=D.areas.find(a=>a.id===id)||D.areas[1];sel=null;pop.hidden=true;
+  for(const t of document.querySelectorAll('.tab'))t.setAttribute('aria-selected',t.dataset.a===A.id);
+  fig.querySelector('.nomap')?.remove();if(!A.map)fig.insertAdjacentHTML('beforeend','<div class="nomap">这个区域在游戏里没有区域地图，请看右边的清单。</div>');
+  list();fit();draw();
+  const it=itemId&&A.items.find(i=>i.id===itemId);if(it)focusItem(it);else if(location.hash!=='#'+A.id)history.replaceState(null,'','#'+A.id);
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)select(b.dataset.a)});
+$('bDone').onclick=e=>{showDone=!showDone;e.currentTarget.setAttribute('aria-pressed',showDone);draw();list()};
+$('bRooms').onclick=e=>{showRooms=!showRooms;e.currentTarget.setAttribute('aria-pressed',showRooms);draw()};
+function zoom(f,cx,cy){cx??=fig.clientWidth/2;cy??=fig.clientHeight/2;const k=Math.min(kMax(),Math.max(kMin(),view.k*f));f=k/view.k;if(Math.abs(f-1)<1e-6){zoomBtns();return}view.tx=cx-(cx-view.tx)*f;view.ty=cy-(cy-view.ty)*f;view.k=k;draw()}
+$('zi').onclick=()=>zoom(1.4);$('zo').onclick=()=>zoom(1/1.4);$('fit').onclick=fit;
+fig.addEventListener('wheel',e=>{if(!A.map)return;e.preventDefault();const r=fig.getBoundingClientRect();zoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+const ptrs=new Map();let last=null,pinch=0,moved=false;
+fig.addEventListener('pointerdown',e=>{if(!A.map||e.target.closest('.pop'))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];moved=false});
+fig.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){const r=fig.getBoundingClientRect();zoom(d/pinch,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top)}pinch=d;moved=true;return}
+  const dx=e.clientX-last[0],dy=e.clientY-last[1];if(!moved&&Math.hypot(dx,dy)<4)return;if(!moved){moved=true;fig.setPointerCapture(e.pointerId);fig.classList.add('drag')}
+  view.tx+=dx;view.ty+=dy;last=[e.clientX,e.clientY];draw()});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=0;if(!ptrs.size){fig.classList.remove('drag');setTimeout(()=>moved=false,0)}};
+fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
+const ro=new ResizeObserver(()=>{if(A){fit()}});ro.observe(fig);
+function fromHash(){const[a,i]=location.hash.slice(1).split('/');return[decodeURIComponent(a||''),decodeURIComponent(i||'')]}
+const[ha,hi]=fromHash();select(D.areas.some(a=>a.id===ha)?ha:'Forest',hi);
+addEventListener('hashchange',()=>{const[a,i]=fromHash();if(a!==A.id)select(a,i);else if(i){const it=A.items.find(x=>x.id===i);if(it&&it!==sel)focusItem(it)}});
+}
+</script>
+</body>
+</html>
