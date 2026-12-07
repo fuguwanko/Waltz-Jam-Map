@@ -196,7 +196,7 @@ $('bDone').onclick=e=>{showDone=!showDone;e.currentTarget.setAttribute('aria-pre
 $('bRooms').onclick=e=>{showRooms=!showRooms;e.currentTarget.setAttribute('aria-pressed',showRooms);draw()};
 function zoom(f,cx,cy){cx??=fig.clientWidth/2;cy??=fig.clientHeight/2;const k=Math.min(kMax(),Math.max(kMin(),view.k*f));f=k/view.k;if(Math.abs(f-1)<1e-6){zoomBtns();return}view.tx=cx-(cx-view.tx)*f;view.ty=cy-(cy-view.ty)*f;view.k=k;draw()}
 $('zi').onclick=()=>zoom(1.4);$('zo').onclick=()=>zoom(1/1.4);$('fit').onclick=fit;
-fig.addEventListener('wheel',e=>{if(!A.map)return;e.preventDefault();const r=fig.getBoundingClientRect();zoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+fig.addEventListener('wheel',e=>{if(!A.map)return;e.preventDefault();const r=fig.getBoundingClientRect();const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?800:1);zoom(Math.exp(-Math.max(-120,Math.min(120,dy))*(e.ctrlKey?0.01:0.0015)),e.clientX-r.left,e.clientY-r.top)},{passive:false});  // zoom by how far the wheel or trackpad moved, so a trackpad's many small steps stay smooth
 const ptrs=new Map();let last=null,pinch=0,moved=false;
 fig.addEventListener('pointerdown',e=>{if(!A.map||e.target.closest('.pop'))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];moved=false});
 fig.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
